@@ -45,21 +45,23 @@ export async function migrate(): Promise<MigrateResult> {
       continue;
     }
 
-    // Re-register with OS scheduler pointing to shared executor
+    // Re-register with OS scheduler pointing to shared executor.
+    // Delete the legacy wrapper only after that succeeds. A failed
+    // registration leaves the previously loaded job in place, and that
+    // job still runs logsDir/<id>.sh.
     try {
       await registerTask(task, shimPath);
       migrated.push(task.id);
+
+      const oldScript = path.join(logsDir, `${task.id}.sh`);
+      try {
+        await fs.unlink(oldScript);
+        removedScripts.push(oldScript);
+      } catch {
+        // Script doesn't exist — already migrated or never created
+      }
     } catch (err) {
       errors.push({ taskId: task.id, error: (err as Error).message });
-    }
-
-    // Remove old per-task wrapper script if it exists
-    const oldScript = path.join(logsDir, `${task.id}.sh`);
-    try {
-      await fs.unlink(oldScript);
-      removedScripts.push(oldScript);
-    } catch {
-      // Script doesn't exist — already migrated or never created
     }
   }
 
