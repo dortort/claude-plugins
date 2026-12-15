@@ -136,11 +136,11 @@ describe('generatePlist', () => {
     expect(plist).toContain('<integer>9</integer>');
   });
 
-  it('does not write NaN when the day-of-month is L or LW', () => {
-    for (const cronExpression of ['0 0 L * *', '0 0 LW * *', '0 0 L,LW * *']) {
-      const plist = generatePlist({ ...sampleTask, cronExpression });
-      expect(plist).not.toContain('NaN');
-      expect(plist).not.toContain('StartCalendarInterval');
+  it('rejects L and LW schedules instead of writing NaN or dropping the day', () => {
+    for (const cronExpression of ['0 0 L * *', '0 0 LW * *', '0 0 L,LW * *', '*/5 * L * *']) {
+      expect(() => generatePlist({ ...sampleTask, cronExpression })).toThrow(
+        /Unsupported schedule/,
+      );
     }
   });
 

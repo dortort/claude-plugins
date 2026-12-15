@@ -275,9 +275,13 @@ function computeStartInterval(expression: string): number | null {
   const parts = expression.split(/\s+/);
   if (parts.length !== 5) return null;
 
-  const [minuteField, hourField] = parts;
+  const [minuteField, hourField, dayField, monthField, weekdayField] = parts;
 
-  // Only handle simple */N patterns for minutes
+  // StartInterval is a bare period. It preserves the schedule only when every
+  // other field is unrestricted. A day token such as L would otherwise run
+  // every N minutes instead of on the last day.
+  if (dayField !== '*' || monthField !== '*' || weekdayField !== '*') return null;
+
   const minuteStep = minuteField.match(/^\*\/(\d+)$/);
   if (minuteStep && hourField === '*') {
     return parseInt(minuteStep[1], 10) * 60;
@@ -342,11 +346,13 @@ export function generatePlist(task: DarwinSchedulerTask): string {
 ${intervalXml}
   </array>`;
     } else {
-      // Fall back to StartInterval for step-based expressions
+      // Fall back to StartInterval only when that period is the whole schedule.
       const seconds = computeStartInterval(task.cronExpression);
       if (seconds) {
         scheduleSection = `  <key>StartInterval</key>
   <integer>${seconds}</integer>`;
+      } else {
+        throw new Error(`Unsupported schedule for launchd: ${task.cronExpression}`);
       }
     }
   }
