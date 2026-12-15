@@ -42,6 +42,12 @@ describe('validateCron', () => {
   it('rejects out-of-range values', () => {
     expect(validateCron('60 * * * *').valid).toBe(false);
   });
+
+  it('accepts day-of-month L and LW that Croner 11.1.0 allows', () => {
+    expect(validateCron('0 0 L * *').valid).toBe(true);
+    expect(validateCron('0 0 LW * *').valid).toBe(true);
+    expect(validateCron('0 0 L,LW * *').valid).toBe(true);
+  });
 });
 
 describe('getNextRuns', () => {

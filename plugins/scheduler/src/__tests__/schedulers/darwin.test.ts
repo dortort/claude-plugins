@@ -85,6 +85,20 @@ describe('cronToCalendarInterval', () => {
     // Every minute - too many entries, should fall back
     expect(result).toBeNull();
   });
+
+  it('rejects day-of-month L and LW instead of emitting NaN', () => {
+    expect(cronToCalendarInterval('0 0 L * *')).toBeNull();
+    expect(cronToCalendarInterval('0 0 LW * *')).toBeNull();
+    expect(cronToCalendarInterval('0 0 L,LW * *')).toBeNull();
+    expect(cronToCalendarInterval('0 0 1,L * *')).toBeNull();
+  });
+
+  it('still expands a numeric day-of-month list', () => {
+    expect(cronToCalendarInterval('0 0 1,15 * *')).toEqual([
+      { Day: 1, Hour: 0, Minute: 0 },
+      { Day: 15, Hour: 0, Minute: 0 },
+    ]);
+  });
 });
 
 describe('generatePlist', () => {
@@ -120,6 +134,14 @@ describe('generatePlist', () => {
     expect(plist).toContain('<key>StartCalendarInterval</key>');
     expect(plist).toContain('<key>Hour</key>');
     expect(plist).toContain('<integer>9</integer>');
+  });
+
+  it('does not write NaN when the day-of-month is L or LW', () => {
+    for (const cronExpression of ['0 0 L * *', '0 0 LW * *', '0 0 L,LW * *']) {
+      const plist = generatePlist({ ...sampleTask, cronExpression });
+      expect(plist).not.toContain('NaN');
+      expect(plist).not.toContain('StartCalendarInterval');
+    }
   });
 
   it('uses StartInterval fallback for high-frequency step values', () => {
