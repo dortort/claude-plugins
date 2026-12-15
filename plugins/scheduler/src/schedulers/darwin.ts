@@ -194,12 +194,20 @@ function parseCronField(field: string, min: number, max: number): number[] | nul
         values.push(i);
       }
     } else if (part.includes('-')) {
-      const [start, end] = part.split('-').map(Number);
+      const [startText, endText] = part.split('-');
+      const start = parseInt(startText, 10);
+      const end = parseInt(endText, 10);
+      // Non-integers (for example a day token "L-3") are not launchd fields.
+      if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
       for (let i = start; i <= end; i++) {
         values.push(i);
       }
     } else {
-      values.push(parseInt(part, 10));
+      const value = parseInt(part, 10);
+      // Croner accepts day-of-month L and LW. parseInt("L") and parseInt("LW")
+      // are NaN, which renderCalendarInterval would write as <integer>NaN</integer>.
+      if (!Number.isInteger(value)) return null;
+      values.push(value);
     }
   }
 
