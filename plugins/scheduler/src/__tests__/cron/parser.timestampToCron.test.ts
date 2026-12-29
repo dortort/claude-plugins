@@ -7,7 +7,7 @@ describe('timestampToCron', () => {
   });
 
   it('converts Christmas midnight UTC to a cron expression', () => {
-    expect(timestampToCron('2026-12-25T00:00:00Z')).toBe('0 0 25 12 *');
+    expect(timestampToCron('2027-12-25T00:00:00Z')).toBe('0 0 25 12 *');
   });
 
   it('throws on a past timestamp', () => {
